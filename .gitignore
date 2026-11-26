@@ -1,0 +1,17 @@
+# Compiled Java
+out/
+*.class
+
+# LaTeX temporary files (keep rapport.tex and rapport.pdf)
+*.aux
+*.log
+*.toc
+*.out
+
+# Saved test games
+*.p4
+
+# Editors
+*~
+.vscode/
+.idea/
