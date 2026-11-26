@@ -1,0 +1,1294 @@
+\documentclass[11pt,a4paper]{report}
+
+% ------------------------------------------------------------------
+%  Rapport : Puissance 4 (Connect 4) - strategies de recherche
+%  Compilation : pdflatex rapport.tex  (deux fois, pour la table des matieres)
+% ------------------------------------------------------------------
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\IfFileExists{lmodern.sty}{\usepackage{lmodern}}{}
+\usepackage[french]{babel}
+\providecommand{\og}{\guillemotleft\,}
+\providecommand{\fg}{\,\guillemotright}
+\usepackage[a4paper,margin=2.5cm]{geometry}
+\usepackage{microtype}
+\usepackage{xcolor}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{enumitem}
+\usepackage{amsmath,amssymb}
+\usepackage{listings}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,shapes.geometric,calc,fit}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage[most]{tcolorbox}
+\usepackage[hidelinks,pdfusetitle]{hyperref}
+
+\setlist{itemsep=2pt,topsep=4pt}
+\setlength{\parskip}{4pt}
+\setlength{\parindent}{0pt}
+
+% ---------- couleurs ----------
+\definecolor{accent}{HTML}{1D4ED8}
+\definecolor{accentdark}{HTML}{1E3A8A}
+\definecolor{codebg}{HTML}{F6F8FA}
+\definecolor{codeframe}{HTML}{D0D7DE}
+\definecolor{kw}{HTML}{0B5CAD}
+\definecolor{cmt}{HTML}{57606A}
+\definecolor{str}{HTML}{0A7F3F}
+\definecolor{redp}{HTML}{DC2626}
+\definecolor{yelp}{HTML}{EAB308}
+
+% ---------- titres ----------
+\titleformat{\chapter}[hang]{\bfseries\huge\color{accentdark}}{\thechapter}{0.6em}{}[\vspace{-0.3em}\color{accent}\titlerule]
+\titlespacing*{\chapter}{0pt}{-10pt}{18pt}
+\titleformat{\section}{\bfseries\Large\color{accentdark}}{\thesection}{0.6em}{}
+\titleformat{\subsection}{\bfseries\large\color{accent}}{\thesubsection}{0.6em}{}
+
+% ---------- en-tetes ----------
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small Puissance 4}
+\fancyhead[R]{\small\leftmark}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+% ---------- code Java ----------
+\lstdefinestyle{java}{
+  language=Java,
+  basicstyle=\ttfamily\footnotesize,
+  keywordstyle=\color{kw}\bfseries,
+  commentstyle=\color{cmt}\itshape,
+  stringstyle=\color{str},
+  backgroundcolor=\color{codebg},
+  frame=single,
+  rulecolor=\color{codeframe},
+  numbers=left,
+  numberstyle=\tiny\color{cmt},
+  numbersep=6pt,
+  breaklines=true,
+  breakatwhitespace=false,
+  showstringspaces=false,
+  tabsize=4,
+  xleftmargin=14pt,
+  framexleftmargin=12pt,
+  aboveskip=8pt,
+  belowskip=8pt,
+  captionpos=b,
+  literate={é}{{\'e}}1 {è}{{\`e}}1 {ê}{{\^e}}1 {à}{{\`a}}1 {ç}{{\c c}}1 {ô}{{\^o}}1 {î}{{\^i}}1 {û}{{\^u}}1 {É}{{\'E}}1,
+}
+\lstdefinestyle{plain}{
+  basicstyle=\ttfamily\footnotesize,
+  backgroundcolor=\color{codebg},
+  frame=single,
+  rulecolor=\color{codeframe},
+  breaklines=true,
+  showstringspaces=false,
+  aboveskip=8pt,
+  belowskip=8pt,
+  xleftmargin=6pt,
+  literate={é}{{\'e}}1 {è}{{\`e}}1 {ê}{{\^e}}1 {à}{{\`a}}1 {ç}{{\c c}}1 {ô}{{\^o}}1 {î}{{\^i}}1 {û}{{\^u}}1 {É}{{\'E}}1 {→}{{$\rightarrow$}}1 {≥}{{$\geq$}}1 {≤}{{$\leq$}}1,
+}
+\lstset{style=java}
+\renewcommand{\lstlistingname}{Extrait}
+\newcommand{\code}[1]{\texttt{\small #1}}
+
+% ---------- encadres pedagogiques ----------
+\newtcolorbox{pourquoi}[1][Pourquoi ce choix ?]{
+  colback=blue!4, colframe=accent, fonttitle=\bfseries, title={#1},
+  boxrule=0.6pt, arc=2pt, left=6pt, right=6pt, top=4pt, bottom=4pt
+}
+\newtcolorbox{attention}[1][Point d'attention]{
+  colback=orange!8, colframe=orange!70!black, fonttitle=\bfseries, title={#1},
+  boxrule=0.6pt, arc=2pt, left=6pt, right=6pt, top=4pt, bottom=4pt
+}
+
+\title{Puissance 4 (Connect 4)}
+\author{Sara OUHADDOU \and Alaa KORCHI}
+\date{\today}
+
+\begin{document}
+
+% =====================================================================
+%  PAGE DE TITRE
+% =====================================================================
+\begin{titlepage}
+\centering
+\vspace*{1.5cm}
+{\color{accent}\rule{\linewidth}{1.2pt}}\\[0.6cm]
+{\Huge\bfseries\color{accentdark} Puissance 4 (Connect 4)\par}
+\vspace{0.4cm}
+{\Large Application Java et strat\'egies de recherche\\
+pour les jeux \`a deux adversaires\par}
+\vspace{0.3cm}
+{\color{accent}\rule{\linewidth}{1.2pt}}\\[1.2cm]
+
+\begin{tikzpicture}[scale=0.62]
+  \fill[accentdark,rounded corners=6pt] (-0.4,-0.4) rectangle (7.4,6.4);
+  \foreach \c in {0,...,6}{
+    \foreach \r in {0,...,5}{
+      \fill[white] (\c+0.5,\r+0.5) circle (0.38);
+    }
+  }
+  % quelques pions
+  \foreach \c/\r/\col in {3/0/redp,3/1/yelp,2/0/yelp,4/0/redp,2/1/redp,4/1/yelp,3/2/redp,1/0/yelp,5/0/redp,4/2/yelp}{
+    \fill[\col] (\c+0.5,\r+0.5) circle (0.38);
+  }
+\end{tikzpicture}
+
+\vspace{1.5cm}
+{\Large\bfseries R\'ealis\'e par\par}
+\vspace{0.3cm}
+{\LARGE Sara OUHADDOU\par}
+{\LARGE Alaa KORCHI\par}
+
+\vfill
+{\large Langage : Java (Swing) \quad$\bullet$\quad Algorithmes : Minimax et Alpha-b\^eta\par}
+\vspace{0.3cm}
+{\large \today}
+\end{titlepage}
+
+\tableofcontents
+\clearpage
+
+% =====================================================================
+\chapter{Introduction et cahier des charges}
+% =====================================================================
+
+\section{Objectif du projet}
+
+Le but du devoir est de d\'evelopper une application Java qui impl\'emente le jeu
+du \textbf{Puissance 4} et qui met en \oe uvre les \textbf{algorithmes de recherche
+adversariale} vus en cours (Minimax et \'elagage alpha-b\^eta).
+
+Le Puissance 4 se joue sur une grille verticale de $7$ colonnes et $6$ lignes.
+Chaque joueur dispose de $21$ pions (rouges ou jaunes). Les joueurs posent
+alternativement un pion dans une colonne non pleine~; le pion tombe jusqu'\`a la
+case libre la plus basse. Les rouges jouent en premier. Le gagnant est le premier
+\`a aligner quatre pions de sa couleur (horizontalement, verticalement ou en
+diagonale). Si la grille est pleine sans alignement, la partie est nulle.
+
+\section{Exigences \`a satisfaire}
+
+Le sujet impose les huit points suivants. Le tableau indique o\`u chacun est trait\'e
+dans le code et dans ce rapport.
+
+\begin{table}[h]
+\centering
+\small
+\renewcommand{\arraystretch}{1.25}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{5.2cm} X l@{}}
+\toprule
+\textbf{Exigence} & \textbf{R\'ealisation} & \textbf{Section}\\
+\midrule
+Demander de l'aide un nombre limit\'e de fois & compteur d'aides par joueur (\code{GameSession}) & \ref{sec:aide}\\
+Fixer la complexit\'e du jeu & profondeur maximale de recherche (\code{maxDepth}) & \ref{sec:complexite}\\
+Fixer la strat\'egie (machine et aide) & \code{MINIMAX} ou \code{ALPHA\_BETA}, r\'eglables s\'epar\'ement & \ref{sec:strategies}\\
+Jouer \`a deux ou contre la machine & deux modes dans \code{GameSession} & \ref{sec:modes}\\
+Refuser les positionnements interdits & \code{CoupInterditException} & \ref{sec:erreurs}\\
+Sauvegarder / restituer une partie & fichier \code{.p4} + v\'erification de coh\'erence & \ref{sec:sauvegarde}\\
+Reprendre la hi\'erarchie vue en classe & \code{Move}, \code{Position}, \code{GameSearch} & \ref{sec:hierarchie}\\
+Remplacer \code{alphaBetaHelper} par \code{max\_Value} / \code{min\_Value} & classe \code{GameSearch} modifi\'ee & \ref{sec:maxmin}\\
+\bottomrule
+\end{tabularx}
+\caption{Tra\c cabilit\'e entre les exigences et la r\'ealisation.}
+\end{table}
+
+\section{Comment lire ce rapport}
+
+Le rapport suit l'ordre naturel d'un projet logiciel~: \emph{th\'eorie}
+(chapitre~2), \emph{architecture} (chapitre~3), \emph{conception d\'etaill\'ee}
+(chapitre~4), \emph{fonctionnalit\'es} (chapitre~5), puis \emph{utilisation, tests et
+bilan} (chapitres~6 et~7). Les encadr\'es bleus expliquent \emph{pourquoi} un choix
+a \'et\'e fait~; les encadr\'es orange signalent les pi\`eges \`a conna\^itre.
+
+% =====================================================================
+\chapter{Rappels th\'eoriques}
+% =====================================================================
+
+\section{Le jeu comme probl\`eme de recherche}
+
+Le Puissance 4 est un jeu \`a deux joueurs, \`a somme nulle, \`a information
+parfaite et d\'eterministe~: il n'y a ni hasard ni information cach\'ee. On peut donc
+le mod\'eliser par un \emph{arbre de jeu} :
+
+\begin{itemize}
+  \item un \textbf{n\oe ud} est une position de la grille~;
+  \item une \textbf{ar\^ete} est un coup (choisir une colonne)~;
+  \item le joueur qui doit maximiser son score est le joueur \textbf{MAX}, son
+        adversaire est \textbf{MIN}~;
+  \item une \textbf{feuille} est une position terminale (victoire, nul) ou une position
+        o\`u l'on arr\^ete la recherche faute de profondeur.
+\end{itemize}
+
+Avec $b \le 7$ coups possibles par position et jusqu'\`a $42$ coups, l'arbre complet
+est beaucoup trop grand pour \^etre explor\'e en entier. On limite donc la recherche \`a
+une \textbf{profondeur maximale} $d$ et on estime la valeur des feuilles avec une
+\textbf{fonction d'\'evaluation}. C'est exactement ce que fait notre application.
+
+\section{L'algorithme Minimax}
+
+Minimax suppose que l'adversaire joue \emph{au mieux pour lui}. La valeur d'un
+n\oe ud est donc :
+
+\[
+\mathrm{minimax}(n)=
+\begin{cases}
+\mathrm{eval}(n) & \text{si } n \text{ est une feuille},\\[2pt]
+\max\limits_{s \in \mathrm{succ}(n)} \mathrm{minimax}(s) & \text{si } n \text{ est un n\oe ud MAX},\\[2pt]
+\min\limits_{s \in \mathrm{succ}(n)} \mathrm{minimax}(s) & \text{si } n \text{ est un n\oe ud MIN}.
+\end{cases}
+\]
+
+Le co\^ut est de l'ordre de $O(b^{d})$ n\oe uds. Pour $b=7$ :
+
+\begin{table}[h]
+\centering
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Profondeur $d$ & 2 & 4 & 6 & 8\\
+\midrule
+Feuilles $7^{d}$ & 49 & 2\,401 & 117\,649 & 5\,764\,801\\
+N\oe uds au total $\frac{7^{d+1}-1}{6}$ & 57 & 2\,801 & 137\,257 & 6\,725\,601\\
+\bottomrule
+\end{tabular}
+\caption{Taille maximale de l'arbre explor\'e par Minimax pur (grille vide, aucune partie termin\'ee).}
+\label{tab:bd}
+\end{table}
+
+\section{L'\'elagage alpha-b\^eta}
+
+L'id\'ee est de \textbf{ne pas explorer ce qui ne peut pas changer la d\'ecision}. On
+transporte deux bornes le long du chemin :
+
+\begin{itemize}
+  \item $\alpha$ : la meilleure valeur d\'ej\`a garantie pour MAX~;
+  \item $\beta$ : la meilleure valeur d\'ej\`a garantie pour MIN.
+\end{itemize}
+
+Deux r\`egles de coupure en d\'ecoulent :
+
+\begin{itemize}
+  \item dans un n\oe ud \textbf{MAX}, si $v \ge \beta$ on arr\^ete (MIN, plus haut,
+        n'autorisera jamais cette branche)~;
+  \item dans un n\oe ud \textbf{MIN}, si $v \le \alpha$ on arr\^ete (MAX, plus haut,
+        a d\'ej\`a mieux ailleurs).
+\end{itemize}
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[
+  every node/.style={font=\small},
+  max/.style={draw,regular polygon,regular polygon sides=3,inner sep=1pt,fill=blue!10},
+  min/.style={draw,regular polygon,regular polygon sides=3,shape border rotate=180,inner sep=1pt,fill=orange!15},
+  leaf/.style={draw,rectangle,minimum width=0.8cm,minimum height=0.6cm},
+  cut/.style={draw,rectangle,minimum width=0.8cm,minimum height=0.6cm,dashed,gray,text=gray},
+  level distance=1.7cm]
+  \node[max] (r) at (0,0) {MAX};
+  \node[min] (a) at (-3,-1.8) {MIN};
+  \node[min] (b) at (3,-1.8) {MIN};
+  \node[leaf] (a1) at (-4,-3.8) {3};
+  \node[leaf] (a2) at (-2,-3.8) {5};
+  \node[leaf] (b1) at (2,-3.8) {2};
+  \node[cut] (b2) at (4,-3.8) {9};
+  \draw (r)--(a); \draw (r)--(b);
+  \draw (a)--(a1); \draw (a)--(a2);
+  \draw (b)--(b1); \draw[dashed,gray] (b)--(b2);
+  \node[left=2pt of a] {$v=3$};
+  \node[right=2pt of b] {$v\le 2$};
+  \node[above=3pt of r] {$v=3$};
+  \draw[red,very thick] ($(b)!0.5!(b2)+(-0.15,0.15)$) -- ++(0.3,-0.3);
+  \node[red,font=\footnotesize] at (4.9,-2.8) {coupure $\alpha$};
+  \node[font=\footnotesize,align=center] at (0,-4.9)
+    {Apr\`es la branche de gauche, $\alpha=3$. Dans la branche de droite, la premi\`ere\\
+     feuille vaut $2\le\alpha$ : MAX pr\'ef\`ere d\'ej\`a la gauche, la feuille $9$ n'est pas visit\'ee.};
+\end{tikzpicture}
+\caption{Une coupure alpha sur un petit arbre.}
+\label{fig:coupure}
+\end{figure}
+
+\begin{pourquoi}[Ce que l'\'elagage change (et ne change pas)]
+L'\'elagage alpha-b\^eta donne \textbf{exactement le m\^eme r\'esultat} que Minimax~:
+il ne fait qu'\'eviter des calculs inutiles. Dans le meilleur cas (coups bien
+ordonn\'es), on passe de $O(b^{d})$ \`a environ $O(b^{d/2})$ n\oe uds, ce qui permet de
+chercher environ deux fois plus profond \`a temps de calcul \'egal. L'efficacit\'e
+d\'epend de l'ordre dans lequel on explore les coups (voir \S\ref{sec:ordre}).
+\end{pourquoi}
+
+\section{La fonction d'\'evaluation}
+
+Quand la recherche s'arr\^ete avant la fin de la partie, on estime la qualit\'e de la
+position par une heuristique. Elle doit \^etre \emph{rapide} (appel\'ee des millions de
+fois) et \emph{informative} (une position favorable \`a MAX doit avoir un score
+\'elev\'e). Notre choix est d\'etaill\'e au \S\ref{sec:eval}.
+
+% =====================================================================
+\chapter{Architecture du projet}
+% =====================================================================
+
+\section{Organisation des fichiers}
+
+Le projet est un unique paquetage Java \code{adv} (10 fichiers, environ 1\,600
+lignes) :
+
+\begin{table}[h]
+\centering
+\small
+\renewcommand{\arraystretch}{1.2}
+\begin{tabularx}{\linewidth}{@{}l r X@{}}
+\toprule
+\textbf{Fichier} & \textbf{Lignes} & \textbf{R\^ole}\\
+\midrule
+\code{Move.java} & 4 & classe abstraite : un coup\\
+\code{Position.java} & 3 & classe abstraite : une position\\
+\code{GameSearch.java} & 191 & algorithmes de recherche (Minimax / alpha-b\^eta)\\
+\code{Connect4Move.java} & 16 & un coup = un num\'ero de colonne\\
+\code{Connect4Position.java} & 62 & la grille $6\times7$\\
+\code{Connect4.java} & 193 & r\`egles, \'evaluation, coups possibles, version console\\
+\code{CoupInterditException.java} & 13 & erreur pour un coup non autoris\'e\\
+\code{GameSession.java} & 291 & partie en cours, r\'eglages, aides, sauvegarde\\
+\code{BoardPanel.java} & 289 & dessin de la grille et animation de la chute\\
+\code{Connect4GUI.java} & 555 & fen\^etre Swing, contr\^oles, interactions\\
+\bottomrule
+\end{tabularx}
+\caption{Fichiers du paquetage \code{adv}.}
+\end{table}
+
+\section{Hi\'erarchie des classes}
+\label{sec:hierarchie}
+
+La consigne demande de \emph{reprendre la hi\'erarchie vue en classe}. Nous avons
+suivi le sch\'ema du cours : trois classes abstraites g\'en\'eriques (\code{Move},
+\code{Position}, \code{GameSearch}) et leur sp\'ecialisation pour le Puissance~4.
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[
+  cls/.style={draw,rectangle,rounded corners=2pt,minimum width=3.3cm,minimum height=0.9cm,align=center,font=\small},
+  abs/.style={cls,fill=blue!8},
+  con/.style={cls,fill=green!10},
+  ui/.style={cls,fill=orange!12},
+  inh/.style={-{Triangle[open,length=7pt,width=7pt]},thick},
+  use/.style={-{Stealth},dashed,thick,gray}]
+  % colonne abstraite
+  \node[abs] (move) at (0,0) {\textit{Move}\\ \footnotesize abstraite};
+  \node[abs] (pos)  at (0,-2) {\textit{Position}\\ \footnotesize abstraite};
+  \node[abs] (gs)   at (0,-4) {\textit{GameSearch}\\ \footnotesize abstraite};
+  % colonne concrete
+  \node[con] (cm) at (5.2,0) {Connect4Move\\ \footnotesize colonne};
+  \node[con] (cp) at (5.2,-2) {Connect4Position\\ \footnotesize grille $6\times7$};
+  \node[con] (c4) at (5.2,-4) {Connect4\\ \footnotesize r\`egles + \'evaluation};
+  \draw[inh] (cm)--(move);
+  \draw[inh] (cp)--(pos);
+  \draw[inh] (c4)--(gs);
+  % session et IHM
+  \node[con] (gsess) at (5.2,-6.3) {GameSession\\ \footnotesize partie, aides, sauvegarde};
+  \node[ui]  (gui)   at (5.2,-8.3) {Connect4GUI\\ \footnotesize fen\^etre Swing};
+  \node[ui]  (bp)    at (9.6,-8.3) {BoardPanel\\ \footnotesize dessin / animation};
+  \node[con] (exc)   at (9.6,-6.3) {CoupInterditException};
+  \draw[use] (gsess)--(c4);
+  \draw[use] (gsess) to[bend left=18] (cp);
+  \draw[use] (gui)--(gsess);
+  \draw[use] (gui)--(bp);
+  \draw[use] (gsess)--(exc);
+\end{tikzpicture}
+\caption{Hi\'erarchie des classes (fl\`eche pleine : h\'eritage~; pointill\'es : utilisation).}
+\label{fig:uml}
+\end{figure}
+
+\begin{pourquoi}[Pourquoi s\'eparer r\`egles, session et interface ?]
+Quatre responsabilit\'es, quatre niveaux :
+\begin{itemize}
+  \item \code{GameSearch} ne sait \emph{rien} du Puissance 4~: elle sait seulement
+        explorer un arbre. On pourrait y brancher un autre jeu (morpion, dames).
+  \item \code{Connect4} contient les r\`egles. C'est elle qui sait ce qu'est un coup
+        l\'egal et une position gagnante.
+  \item \code{GameSession} g\`ere la \emph{partie} (tour, aides, r\'eglages,
+        sauvegarde) sans dessiner quoi que ce soit.
+  \item \code{Connect4GUI} et \code{BoardPanel} ne font que l'affichage et
+        d\'el\`eguent toute la logique \`a \code{GameSession}.
+\end{itemize}
+Cons\'equence pratique : toute la logique se teste sans interface, et la version
+console (\code{Connect4.main}) fonctionne avec le m\^eme moteur.
+\end{pourquoi}
+
+\section{Les classes abstraites du cours}
+
+\code{Move} et \code{Position} sont volontairement vides : ce sont des \emph{types
+marqueurs}. Cela permet \`a \code{GameSearch} de manipuler des positions et des coups
+sans conna\^itre leur contenu.
+
+\begin{lstlisting}[caption={Classes abstraites g\'en\'eriques.}]
+abstract public class Move { }
+abstract public class Position { }
+\end{lstlisting}
+
+Les m\'ethodes abstraites que tout jeu doit fournir sont d\'eclar\'ees dans
+\code{GameSearch} :
+
+\begin{lstlisting}[caption={Contrat que doit remplir un jeu (extrait de GameSearch).}]
+public abstract boolean drawnPosition(Position p);
+public abstract boolean wonPosition(Position p, boolean player);
+public abstract float positionEvaluation(Position p, boolean player);
+public abstract void printPosition(Position p);
+public abstract Position [] possibleMoves(Position p, boolean player);
+public abstract Position makeMove(Position p, boolean player, Move move);
+public abstract boolean reachedMaxDepth(Position p, int depth);
+public abstract Move createMove();
+\end{lstlisting}
+
+% =====================================================================
+\chapter{Conception d\'etaill\'ee}
+% =====================================================================
+
+\section{Repr\'esentation de la grille}
+
+\code{Connect4Position} stocke la grille dans un tableau \`a une dimension de 42
+entiers. La case de la ligne $r$ et de la colonne $c$ est \`a l'indice
+$r \times 7 + c$. La ligne $0$ est en haut, la ligne $5$ est en bas.
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[scale=0.85]
+  \foreach \r in {0,...,5}{
+    \foreach \c in {0,...,6}{
+      \pgfmathtruncatemacro{\idx}{\r*7+\c}
+      \draw[fill=blue!6] (\c,-\r) rectangle ++(1,-1);
+      \node[font=\scriptsize] at (\c+0.5,-\r-0.5) {\idx};
+    }
+  }
+  \foreach \c in {0,...,6}{ \node[font=\footnotesize] at (\c+0.5,0.35) {col \c}; }
+  \foreach \r in {0,...,5}{ \node[font=\footnotesize,anchor=east] at (-0.1,-\r-0.5) {l.\r}; }
+  \node[font=\footnotesize,align=left,anchor=west] at (7.4,-1) {indice $=$ ligne $\times 7 +$ colonne\\ ligne 0 : haut\\ ligne 5 : bas};
+\end{tikzpicture}
+\caption{Indexation de la grille : \code{board[ligne * COLS + colonne]}.}
+\end{figure}
+
+Chaque case contient l'une des trois valeurs suivantes :
+
+\begin{itemize}
+  \item \code{BLANK = 0} : case vide~;
+  \item \code{HUMAN = 1} : pion du joueur~1~;
+  \item \code{PROGRAM = -1} : pion du joueur~2 ou de la machine.
+\end{itemize}
+
+Cette convention reprend celle du morpion vu en cours.
+
+\begin{lstlisting}[caption={Chute d'un pion : la case libre la plus basse d'une colonne.}]
+public int nextFreeRow(int col) {
+    for (int r = ROWS - 1; r >= 0; r--) {
+        if (board[r * COLS + col] == BLANK) return r;
+    }
+    return -1;   // colonne pleine
+}
+\end{lstlisting}
+
+On part du bas (ligne 5) et on remonte jusqu'\`a trouver une case vide : cela
+\emph{simule la gravit\'e}. La valeur \code{-1} signale une colonne pleine.
+
+La position m\'emorise aussi le \textbf{dernier pion pos\'e} (\code{lastColumn},
+\code{lastRow}). C'est utile pour deux raisons : retrouver la colonne choisie par la
+recherche (\S\ref{sec:maxmin}) et animer la chute dans l'interface.
+
+\begin{pourquoi}[Pourquoi copier la position \`a chaque coup ?]
+La m\'ethode \code{copy()} cr\'ee une nouvelle grille pour chaque coup simul\'e. Une
+alternative plus rapide serait de \emph{jouer puis d\'efaire} le coup sur la m\^eme
+grille. Nous avons gard\'e la copie car elle est plus simple, sans effet de bord, et
+tr\`es s\^ure~: une position d\'ej\`a cr\'e\'ee n'est jamais modifi\'ee. Le co\^ut (42
+entiers copi\'es) reste faible.
+\end{pourquoi}
+
+\section{Les r\`egles : \code{Connect4}}
+
+\subsection{D\'etection de victoire par fen\^etres}
+
+Au lieu de tester chaque direction autour du dernier pion, nous pr\'ecalculons une
+seule fois \textbf{toutes les fen\^etres de 4 cases align\'ees} de la grille. Leur
+nombre est :
+
+\[
+\underbrace{6\times4}_{\text{horizontales}}+
+\underbrace{3\times7}_{\text{verticales}}+
+\underbrace{3\times4}_{\text{diagonales }\searrow}+
+\underbrace{3\times4}_{\text{diagonales }\nearrow}=24+21+12+12=\mathbf{69}.
+\]
+
+\begin{lstlisting}[caption={Pr\'ecalcul des 69 fen\^etres (bloc \code{static}).}]
+static {
+    List<int[]> l = new ArrayList<int[]>();
+    int R = Connect4Position.ROWS, C = Connect4Position.COLS;
+    for (int r = 0; r < R; r++) {
+        for (int c = 0; c < C; c++) {
+            if (c + 3 < C) l.add(fenetre(r, c, 0, 1));              // horizontale
+            if (r + 3 < R) l.add(fenetre(r, c, 1, 0));              // verticale
+            if (r + 3 < R && c + 3 < C) l.add(fenetre(r, c, 1, 1)); // diagonale \
+            if (r - 3 >= 0 && c + 3 < C) l.add(fenetre(r, c, -1, 1)); // diagonale /
+        }
+    }
+    WINDOWS = l.toArray(new int[0][]);
+}
+\end{lstlisting}
+
+Chaque fen\^etre est un tableau de 4 indices. Une victoire est simplement une
+fen\^etre dont les 4 cases contiennent le m\^eme pion. La m\^eme structure sert \`a la
+\emph{d\'etection de victoire} et \`a la \emph{fonction d'\'evaluation}, ce qui
+\'evite d'\'ecrire quatre fois la logique des directions.
+
+\begin{pourquoi}[Pourquoi cette technique ?]
+C'est un compromis simplicit\'e / fiabilit\'e. Le code des directions (et ses erreurs
+de bord, classiques en Puissance~4) n'est \'ecrit qu'une seule fois, dans le
+pr\'ecalcul. Le prix est de parcourir 69 fen\^etres \`a chaque test~; nous y
+revenons dans les pistes d'am\'elioration.
+\end{pourquoi}
+
+\subsection{Match nul}
+
+La partie est nulle si la grille est pleine. Il suffit de v\'erifier la ligne du haut :
+si les 7 cases sont occup\'ees, la grille est pleine.
+
+\begin{lstlisting}[caption={D\'etection du match nul.}]
+public boolean drawnPosition(Position p) {
+    Connect4Position pos = (Connect4Position) p;
+    for (int c = 0; c < Connect4Position.COLS; c++) {
+        if (pos.board[c] == Connect4Position.BLANK) return false;
+    }
+    return true;
+}
+\end{lstlisting}
+
+\subsection{G\'en\'eration des coups et ordre d'exploration}
+\label{sec:ordre}
+
+\code{possibleMoves} renvoie un tableau de positions successeurs, une par colonne
+non pleine. L'ordre est \textbf{fixe : on commence par le centre}.
+
+\begin{lstlisting}[caption={Ordre d'exploration des colonnes.}]
+private static final int[] ORDRE = {3, 2, 4, 1, 5, 0, 6};
+\end{lstlisting}
+
+\begin{pourquoi}[Pourquoi le centre d'abord ?]
+L'\'elagage alpha-b\^eta est d'autant plus efficace que les \emph{bons coups sont
+essay\'es en premier} : on obtient vite de bonnes bornes $\alpha$ et $\beta$ et on
+coupe davantage. Au Puissance~4, les colonnes centrales participent \`a plus de
+fen\^etres de 4 (donc \`a plus d'alignements possibles) : ce sont en g\'en\'eral les
+meilleurs coups. Cet ordre est une \emph{heuristique}, il ne change jamais le r\'esultat,
+seulement la vitesse.
+\end{pourquoi}
+
+\subsection{Validation d'un coup}
+\label{sec:erreurs}
+
+\code{makeMove} est le garde-fou de toutes les r\`egles. Il lance une
+\code{CoupInterditException} dans trois cas :
+
+\begin{lstlisting}[caption={Refus des positionnements non autoris\'es.}]
+public Position makeMove(Position p, boolean player, Move move) {
+    Connect4Move m = (Connect4Move) move;
+    Connect4Position pos = (Connect4Position) p;
+    if (m.column < 0 || m.column >= Connect4Position.COLS) {
+        throw new CoupInterditException("Colonne invalide : choisissez un numero entre 1 et "
+                + Connect4Position.COLS + ".");
+    }
+    int r = pos.nextFreeRow(m.column);
+    if (r < 0) {
+        throw new CoupInterditException("La colonne " + (m.column + 1) + " est pleine.");
+    }
+    if (pos.count(valeur(player)) >= Connect4Position.PIONS_PAR_JOUEUR) {
+        throw new CoupInterditException("Ce joueur n'a plus de pions.");
+    }
+    Connect4Position pos2 = pos.copy();
+    pos2.board[r * Connect4Position.COLS + m.column] = valeur(player);
+    pos2.lastColumn = m.column;
+    pos2.lastRow = r;
+    return pos2;
+}
+\end{lstlisting}
+
+\begin{table}[h]
+\centering
+\small
+\renewcommand{\arraystretch}{1.2}
+\begin{tabularx}{\linewidth}{@{}l X@{}}
+\toprule
+\textbf{Situation} & \textbf{R\'eaction du programme}\\
+\midrule
+Colonne hors de $1$--$7$ (ou saisie console non num\'erique) & message \og Colonne invalide \fg{}\\
+Colonne pleine & message \og La colonne $k$ est pleine \fg{}\\
+Joueur sans pion & message \og Ce joueur n'a plus de pions \fg{}\\
+Clic apr\`es la fin de la partie & message \og La partie est termin\'ee \fg{}\\
+Clic pendant le tour de la machine & message \og C'est \`a la machine de jouer \fg{}\\
+Aide demand\'ee alors qu'il n'en reste plus & message \og Vous n'avez plus d'aide \fg{}\\
+\bottomrule
+\end{tabularx}
+\caption{Erreurs g\'er\'ees et messages affich\'es.}
+\end{table}
+
+\begin{attention}[Pourquoi la limite de 21 pions ne se d\'eclenche presque jamais]
+La grille compte $6\times7=42$ cases et chaque joueur a $21$ pions : $2\times21=42$.
+La grille est donc pleine \emph{exactement} au moment o\`u les pions sont \'epuis\'es.
+Le test \og plus de pions \fg{} est un garde-fou correct et fid\`ele \`a l'\'enonc\'e,
+mais il sert surtout \`a refuser une \emph{partie restitu\'ee incoh\'erente}.
+\end{attention}
+
+\subsection{La fonction d'\'evaluation}
+\label{sec:eval}
+
+La fonction \code{positionEvaluation(p, player)} donne un score du point de vue de
+\code{player}. Elle parcourt les 69 fen\^etres et note chacune selon son contenu :
+
+\begin{table}[h]
+\centering
+\small
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{@{}lc@{}}
+\toprule
+\textbf{Contenu de la fen\^etre} & \textbf{Points}\\
+\midrule
+4 pions \`a moi & $+100\,000$ (victoire, retour imm\'ediat)\\
+4 pions de l'adversaire & $-100\,000$ (d\'efaite, retour imm\'ediat)\\
+3 pions \`a moi + 1 case vide (sans pion adverse) & $+5$\\
+2 pions \`a moi + 2 cases vides (sans pion adverse) & $+2$\\
+3 pions adverses + 1 case vide (sans pion \`a moi) & $-5$\\
+2 pions adverses + 2 cases vides (sans pion \`a moi) & $-2$\\
+fen\^etre m\'elang\'ee (pions des deux camps) & $0$ (aucun joueur ne peut la gagner)\\
+Pion \`a moi dans la colonne centrale (par ligne) & $+3$ (et $-3$ pour l'adversaire)\\
+\bottomrule
+\end{tabular}
+\caption{Bar\`eme de la fonction d'\'evaluation.}
+\end{table}
+
+\begin{lstlisting}[caption={C\oe ur de l'\'evaluation (extrait de \code{Connect4.positionEvaluation}).}]
+for (int i = 0; i < WINDOWS.length; i++) {
+    int[] w = WINDOWS[i];
+    int mine = 0, theirs = 0;
+    for (int k = 0; k < 4; k++) {
+        int b = pos.board[w[k]];
+        if (b == me) mine++;
+        else if (b == opp) theirs++;
+    }
+    if (mine == 4) return WIN;
+    if (theirs == 4) return -WIN;
+    if (theirs == 0) {
+        if (mine == 3) score += 5;
+        else if (mine == 2) score += 2;
+    } else if (mine == 0) {
+        if (theirs == 3) score -= 5;
+        else if (theirs == 2) score -= 2;
+    }
+}
+\end{lstlisting}
+
+\begin{pourquoi}[Que mesure l'heuristique ?]
+Une fen\^etre n'est une menace que si \emph{elle peut encore devenir gagnante}, c'est-\`a-dire
+si elle ne contient que des pions d'un seul camp. Compter les fen\^etres \og ouvertes \fg{}
+d'un joueur moins celles de l'autre est exactement l'esprit de l'\'evaluation du
+morpion vue en cours. Le bonus de la colonne centrale traduit l'avantage
+positionnel expliqu\'e plus haut. Les poids ($5$, $2$, $3$) sont des r\'eglages
+empiriques~; l'important est l'\emph{ordre de grandeur} : trois pions ouverts valent
+plus que deux, et une victoire ($10^5$) domine tout.
+\end{pourquoi}
+
+\subsection{Pr\'ef\'erer les victoires rapides}
+
+Sans pr\'ecaution, la machine pourrait ignorer une victoire en 1 coup pour une
+victoire en 5 coups (les deux valent $+100\,000$). La m\'ethode
+\code{adjustForDepth} corrige cela en retranchant la profondeur :
+
+\begin{lstlisting}[caption={Victoires rapides, d\'efaites retard\'ees.}]
+protected float adjustForDepth(float value, int depth) {
+    if (value >= WIN) return value - depth;   // victoire proche = plus grande valeur
+    if (value <= -WIN) return value + depth;  // defaite lointaine = moins mauvaise
+    return value;
+}
+\end{lstlisting}
+
+\section{Le c\oe ur : \code{GameSearch}}
+\label{sec:maxmin}
+
+\subsection{Ce qui change par rapport au code du cours}
+
+La consigne demande de remplacer \code{alphaBetaHelper} par deux m\'ethodes
+mutuellement r\'ecursives, \code{max\_Value} et \code{min\_Value}, conform\'ement \`a la
+diapositive~19. Au lieu d'une seule fonction qui alterne les r\^oles avec un
+param\`etre bool\'een, on \'ecrit \textbf{une fonction par type de n\oe ud} :
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[
+  box/.style={draw,rounded corners=3pt,minimum width=3.6cm,minimum height=1cm,align=center,font=\small},
+  arr/.style={-{Stealth},thick}]
+  \node[box,fill=blue!8] (A) at (0,0) {\code{alphaBeta(...)}\\ \footnotesize point d'entr\'ee};
+  \node[box,fill=green!10] (B) at (5,0) {\code{max\_Value(...)}\\ \footnotesize n\oe ud MAX};
+  \node[box,fill=orange!15] (C) at (5,-2.2) {\code{min\_Value(...)}\\ \footnotesize n\oe ud MIN};
+  \draw[arr] (A)--(B) node[midway,above,font=\footnotesize] {racine};
+  \draw[arr] (B) to[bend left=25] node[right,font=\footnotesize] {coup de MAX} (C);
+  \draw[arr] (C) to[bend left=25] node[left,font=\footnotesize] {coup de MIN} (B);
+\end{tikzpicture}
+\caption{Appels mutuellement r\'ecursifs de \code{max\_Value} et \code{min\_Value}.}
+\end{figure}
+
+\subsection{Point d'entr\'ee}
+
+\begin{lstlisting}[caption={\code{alphaBeta} : lance la recherche depuis la racine.}]
+public Vector<Object> alphaBeta(int depth, Position p, boolean player) {
+    nodesVisited = 0;
+    rootDepth = depth;
+    bestMove = null;
+    float value = max_Value(depth, p, player, -INFINI, INFINI);
+    Vector<Object> v = new Vector<Object>(2);
+    v.addElement(Float.valueOf(value));
+    v.addElement(bestMove);
+    return v;
+}
+\end{lstlisting}
+
+La signature est celle du cours : le r\'esultat est un \code{Vector} dont l'\'el\'ement~0
+est la valeur et l'\'el\'ement~1 la meilleure position suivante. On l'appelle toujours
+avec \code{depth = 0}. La racine est toujours un n\oe ud MAX : c'est le joueur pour qui
+l'on cherche le meilleur coup.
+
+\subsection{Noeud MAX}
+
+\begin{lstlisting}[caption={\code{max\_Value} : le joueur \code{player} choisit le coup qui maximise la valeur.}]
+protected float max_Value(int depth, Position p, boolean player, float alpha, float beta) {
+    nodesVisited++;
+    if (reachedMaxDepth(p, depth)) {
+        return leafValue(p, player, depth);
+    }
+    Position [] moves = possibleMoves(p, player);
+    if (moves == null || moves.length == 0) {
+        return leafValue(p, player, depth);
+    }
+    float v = -INFINI;
+    for (int i = 0; i < moves.length; i++) {
+        float m = min_Value(depth + 1, moves[i], player, alpha, beta);
+        if (m > v) {
+            v = m;
+            if (depth == rootDepth) bestMove = moves[i];
+        }
+        if (strategy == ALPHA_BETA) {
+            if (v >= beta) return v;          // coupure beta
+            alpha = Math.max(alpha, v);
+        }
+    }
+    return v;
+}
+\end{lstlisting}
+
+\subsection{Noeud MIN}
+
+\begin{lstlisting}[caption={\code{min\_Value} : l'adversaire (\code{!player}) choisit le coup qui minimise la valeur.}]
+protected float min_Value(int depth, Position p, boolean player, float alpha, float beta) {
+    nodesVisited++;
+    if (reachedMaxDepth(p, depth)) {
+        return leafValue(p, player, depth);
+    }
+    Position [] moves = possibleMoves(p, !player);
+    if (moves == null || moves.length == 0) {
+        return leafValue(p, player, depth);
+    }
+    float v = INFINI;
+    for (int i = 0; i < moves.length; i++) {
+        v = Math.min(v, max_Value(depth + 1, moves[i], player, alpha, beta));
+        if (strategy == ALPHA_BETA) {
+            if (v <= alpha) return v;         // coupure alpha
+            beta = Math.min(beta, v);
+        }
+    }
+    return v;
+}
+\end{lstlisting}
+
+\subsection{Lecture pas \`a pas}
+
+\begin{enumerate}
+  \item \textbf{Compter} : chaque appel incr\'emente \code{nodesVisited}. Ce compteur
+        permet de \emph{mesurer} le gain de l'\'elagage (\S\ref{sec:mesure}).
+  \item \textbf{Tester l'arr\^et} : si la profondeur maximale est atteinte ou si la partie
+        est finie, on renvoie la valeur de la position (feuille).
+  \item \textbf{G\'en\'erer les coups} : \code{possibleMoves(p, player)} pour MAX,
+        \code{possibleMoves(p, !player)} pour MIN. Si aucun coup n'existe, c'est aussi
+        une feuille.
+  \item \textbf{Initialiser $v$} : $-\infty$ pour MAX (on cherche le plus grand),
+        $+\infty$ pour MIN (on cherche le plus petit).
+  \item \textbf{Parcourir} les successeurs en alternant : MAX appelle MIN et inversement,
+        avec \code{depth + 1}.
+  \item \textbf{Couper} : MAX s'arr\^ete si $v \ge \beta$~; MIN s'arr\^ete si $v \le \alpha$.
+        Sinon on met \`a jour $\alpha$ (MAX) ou $\beta$ (MIN).
+  \item \textbf{M\'emoriser le meilleur coup} : uniquement \`a la racine
+        (\code{depth == rootDepth}), quand une valeur strictement meilleure est trouv\'ee.
+\end{enumerate}
+
+\begin{pourquoi}[Trois d\'etails de conception \`a retenir]
+\textbf{1. Un seul point de vue.} Le param\`etre \code{player} d\'esigne le joueur de
+la racine (celui qui est MAX). Il est transmis inchang\'e dans tout l'arbre, et
+toutes les \'evaluations sont faites de son point de vue. C'est ce qui rend les deux
+m\'ethodes coh\'erentes entre elles.
+
+\textbf{2. Une seule impl\'ementation pour deux strat\'egies.} Les coupures sont
+prot\'eg\'ees par \code{if (strategy == ALPHA\_BETA)}. Avec \code{MINIMAX}, les bornes
+ne sont jamais utilis\'ees et l'arbre est parcouru en entier~; avec
+\code{ALPHA\_BETA}, on coupe. Les deux strat\'egies renvoient donc la m\^eme valeur,
+ce qui garantit une comparaison honn\^ete.
+
+\textbf{3. Comparaison stricte \code{m > v}.} \`A la racine, on ne remplace le meilleur
+coup que si la nouvelle valeur est strictement meilleure. En cas d'\'egalit\'e, le
+premier coup rencontr\'e est conserv\'e~; comme l'ordre d'exploration commence par le
+centre, la machine pr\'ef\`ere naturellement les colonnes centrales \`a valeur \'egale.
+\end{pourquoi}
+
+\begin{attention}
+Les m\'ethodes \code{alphaBeta}, \code{max\_Value} et \code{min\_Value} utilisent des
+champs d'\'etat (\code{bestMove}, \code{rootDepth}, \code{nodesVisited}). Ils ne sont
+donc pas s\^urs pour deux recherches simultan\'ees sur le m\^eme objet. C'est pourquoi
+\code{GameSession.rechercher} englobe la recherche dans un bloc \code{synchronized}.
+\end{attention}
+
+\subsection{Complexit\'e et profondeur}
+\label{sec:complexite}
+
+Le sujet demande de \og fixer la complexit\'e du jeu \fg{}. Nous l'avons
+traduite par la \textbf{profondeur maximale de recherche} \code{maxDepth} : plus elle
+est grande, plus la machine \og voit loin \fg{} (et plus elle est lente).
+
+\begin{table}[h]
+\centering
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{@{}lcl@{}}
+\toprule
+\textbf{Niveau} & \textbf{Profondeur} & \textbf{Interpr\'etation}\\
+\midrule
+Facile & 2 & la machine regarde son coup et la r\'eponse\\
+Moyen & 4 & deux coups chacun\\
+Difficile & 6 & trois coups chacun\\
+Expert & 8 & quatre coups chacun\\
+\bottomrule
+\end{tabular}
+\caption{Niveaux de difficult\'e propos\'es dans l'interface.}
+\end{table}
+
+Le test d'arr\^et \code{reachedMaxDepth(p, depth)} compare \code{depth} \`a
+\code{maxDepth} et s'arr\^ete aussi si la partie est d\'ej\`a gagn\'ee ou nulle. Comme la
+racine est \`a \code{depth = 0}, une profondeur de $d$ correspond \`a $d$ demi-coups.
+
+\section{La session de jeu : \code{GameSession}}
+
+\code{GameSession} regroupe tout ce qui constitue \emph{une partie} :
+
+\begin{itemize}
+  \item la position courante et le joueur dont c'est le tour~;
+  \item le mode (deux joueurs ou contre la machine) et qui commence~;
+  \item les r\'eglages : profondeur, strat\'egie de la machine, strat\'egie de l'aide~;
+  \item le nombre d'aides restantes pour chaque joueur~;
+  \item l'\'etat de la partie : en cours, victoire du joueur~1, victoire du joueur~2,
+        nul.
+\end{itemize}
+
+La m\'ethode \code{jouer(col)} applique un coup puis met \`a jour l'\'etat :
+
+\begin{lstlisting}[caption={Application d'un coup et mise \`a jour de l'\'etat de la partie.}]
+public int jouer(int col) {
+    if (etat != EN_COURS) {
+        throw new CoupInterditException("La partie est terminee. Lancez une nouvelle partie.");
+    }
+    Connect4Position nouvelle = (Connect4Position)
+            jeu.makeMove(position, joueurCourant, new Connect4Move(col));
+    position = nouvelle;
+    nbCoups++;
+    if (jeu.wonPosition(position, joueurCourant)) {
+        etat = joueurCourant ? VICTOIRE_J1 : VICTOIRE_J2;
+    } else if (jeu.drawnPosition(position)) {
+        etat = NUL;
+    } else {
+        joueurCourant = !joueurCourant;     // au suivant
+    }
+    return position.lastRow;
+}
+\end{lstlisting}
+
+\subsection{Modes de jeu et couleurs}
+\label{sec:modes}
+
+\begin{itemize}
+  \item \textbf{Contre la machine} : le joueur humain est \code{HUMAN}, la machine est
+        \code{PROGRAM}. On peut choisir qui commence.
+  \item \textbf{\`A deux} : les deux humains se relaient. Le joueur~1 commence toujours.
+\end{itemize}
+
+La r\`egle \og les rouges jouent en premier \fg{} est appliqu\'ee par la m\'ethode
+\code{estRouge(joueur)} : le joueur qui commence est rouge, l'autre est jaune. Les
+pions \code{HUMAN} et \code{PROGRAM} ne sont donc pas li\'es \`a une couleur fixe.
+
+\subsection{Strat\'egies de la machine et de l'aide}
+\label{sec:strategies}
+
+La machine et l'aide appellent la m\^eme m\'ethode priv\'ee \code{rechercher}, avec
+deux param\`etres diff\'erents :
+
+\begin{lstlisting}[caption={Une m\'ethode de recherche, deux usages.}]
+public int calculerCoupMachine() {
+    return rechercher(GameSearch.PROGRAM, strategieMachine);
+}
+public int calculerAide() {
+    verifierAide();
+    return rechercher(joueurCourant, strategieAide);
+}
+private int rechercher(boolean joueur, int strategie) {
+    synchronized (jeu) {
+        jeu.setMaxDepth(profondeur);
+        jeu.setStrategy(strategie);
+        Vector<Object> v = jeu.alphaBeta(0, position.copy(), joueur);
+        noeudsDerniereRecherche = jeu.getNodesVisited();
+        Connect4Position best = (Connect4Position) v.elementAt(1);
+        if (best == null) throw new CoupInterditException("Aucun coup possible.");
+        return best.getLastColumn();
+    }
+}
+\end{lstlisting}
+
+La strat\'egie de la machine et celle de l'aide sont donc \emph{ind\'ependantes} :
+on peut par exemple jouer contre une machine en Minimax tout en recevant des conseils
+calcul\'es en alpha-b\^eta. On recherche sur une \emph{copie} de la position
+(\code{position.copy()}) pour ne jamais modifier la partie r\'eelle.
+
+\subsection{Le syst\`eme d'aide}
+\label{sec:aide}
+
+\begin{itemize}
+  \item Le nombre d'aides par joueur est fix\'e au d\'ebut de la partie (0 \`a 10).
+  \item Demander de l'aide lance une recherche pour le joueur courant et affiche la
+        colonne conseill\'ee (surbrillance sur la grille).
+  \item L'aide n'est \textbf{consomm\'ee qu'apr\`es} un calcul r\'eussi
+        (\code{consommerAide} est appel\'ee \`a ce moment-l\`a) : une erreur n'en fait
+        pas perdre.
+  \item La demande est refus\'ee si la partie est finie, si c'est le tour de la machine,
+        ou s'il ne reste plus d'aide.
+\end{itemize}
+
+% =====================================================================
+\chapter{Sauvegarde, restitution et interface}
+% =====================================================================
+
+\section{Sauvegarde et restitution}
+\label{sec:sauvegarde}
+
+\subsection{Format du fichier}
+
+Une partie est enregistr\'ee dans un fichier texte \code{.p4} au format
+\code{java.util.Properties} (une ligne \code{cl\'e=valeur} par information). Ce
+format est lisible, \'editable et fourni par la biblioth\`eque standard.
+
+\begin{lstlisting}[style=plain,caption={Exemple de fichier \code{.p4} (valeurs d'illustration).}]
+version=1
+mode=1
+joueur1Commence=true
+joueurCourant=true
+profondeur=4
+strategieMachine=1
+strategieAide=1
+aidesMax=3
+aidesJ1=3
+aidesJ2=3
+nbCoups=2
+plateau=0,0,0,...,1,-1,...
+dernierCoupColonne=3
+dernierCoupLigne=5
+\end{lstlisting}
+
+On sauvegarde \emph{tout} ce qui d\'efinit la partie : la grille (42 valeurs), les
+r\'eglages, les aides restantes de chaque joueur, le tour et le dernier coup.
+
+\subsection{Restitution s\'ecuris\'ee}
+
+Un fichier peut \^etre modifi\'e \`a la main ou corrompu. La restitution
+(\code{GameSession.charger}) ne fait donc \textbf{pas confiance} au contenu :
+elle le lit, puis appelle \code{verifierCoherence()} qui contr\^ole que la partie est
+\emph{r\'eellement possible}.
+
+\begin{table}[h]
+\centering
+\small
+\renewcommand{\arraystretch}{1.2}
+\begin{tabularx}{\linewidth}{@{}l X@{}}
+\toprule
+\textbf{Contr\^ole} & \textbf{Ce qu'il emp\^eche}\\
+\midrule
+Champ manquant, nombre ou bool\'een mal \'ecrit & fichier incomplet ou illisible\\
+Plateau de $\ne 42$ cases ou valeur $\notin\{-1,0,1\}$ & grille invalide\\
+Mode, strat\'egies, profondeur ($1$ \`a $10$) hors limites & r\'eglages absurdes\\
+Aides n\'egatives ou sup\'erieures au maximum & compteur d'aides falsifi\'e\\
+Pion \og en l'air \fg{} dans une colonne & violation de la gravit\'e\\
+Plus de 21 pions pour un joueur & violation du stock de pions\\
+Nombre de coups $\ne$ nombre de pions & incoh\'erence interne\\
+Diff\'erence de pions $\notin\{0,1\}$ entre les joueurs & alternance impossible\\
+Deux gagnants simultan\'es & position impossible\\
+Joueur courant incorrect & mauvais tour de jeu\\
+\bottomrule
+\end{tabularx}
+\caption{Contr\^oles de coh\'erence \`a la restitution.}
+\end{table}
+
+\begin{lstlisting}[caption={Contr\^ole de la gravit\'e (extrait de \code{verifierCoherence}).}]
+for (int c = 0; c < Connect4Position.COLS; c++) {
+    boolean videVu = false;
+    for (int r = Connect4Position.ROWS - 1; r >= 0; r--) {
+        if (position.get(r, c) == Connect4Position.BLANK) videVu = true;
+        else if (videVu) throw new IOException("pion en l'air dans la colonne " + (c + 1));
+    }
+}
+\end{lstlisting}
+
+On lit la colonne de bas en haut : une fois qu'on a vu une case vide, tout ce qui
+est au-dessus doit \^etre vide. Sinon un pion \og flotte \fg{}, ce qui est impossible
+dans une vraie partie.
+
+\begin{pourquoi}[Pourquoi une v\'erification aussi stricte ?]
+Un fichier invalide charg\'e tel quel provoquerait des comportements impr\'evisibles
+(recherche sur une position impossible, plantage). En \emph{recalculant l'\'etat}
+(en cours, victoire, nul) \`a partir de la grille, on garantit aussi que la session
+restitu\'ee est toujours coh\'erente avec son plateau. Toute erreur est transform\'ee
+en un message clair affich\'e \`a l'utilisateur.
+\end{pourquoi}
+
+\section{Interface graphique}
+
+\subsection{Composants}
+
+L'interface est r\'ealis\'ee avec Swing. La fen\^etre est compos\'ee de :
+
+\begin{itemize}
+  \item un panneau de \textbf{r\'eglages} : mode, qui commence, niveau (profondeur),
+        strat\'egie de la machine, strat\'egie de l'aide, nombre d'aides~;
+  \item un panneau pour chaque joueur : nom, couleur, pions restants, aides restantes~;
+  \item le bouton \textbf{Demander de l'aide} (avec le nombre d'aides restantes)~;
+  \item les boutons de \textbf{nouvelle partie}, \textbf{sauvegarde} et \textbf{restitution}~;
+  \item un bandeau de messages (information, succ\`es, erreur)~;
+  \item la grille \code{BoardPanel}, avec survol de colonne, animation de la chute et
+        surbrillance de l'alignement gagnant.
+\end{itemize}
+
+\begin{figure}[h]
+\centering
+\IfFileExists{capture_gui.png}{%
+  \includegraphics[width=0.9\linewidth]{capture_gui.png}%
+}{%
+  \fbox{\parbox{0.85\linewidth}{\centering\vspace{2.2cm}
+  \textit{Emplacement de la capture d'\'ecran de l'interface.}\\
+  Placer le fichier \texttt{capture\_gui.png} dans le dossier du rapport
+  puis recompiler.\vspace{2.2cm}}}%
+}
+\caption{Interface graphique de l'application. Ici, fin de partie : la machine (jaune) a gagn\'e par une diagonale mise en \'evidence par les pions cercl\'es de blanc. Le panneau de droite affiche les r\'eglages, les pions et aides restants, et le nombre de n\oe uds de la derni\`ere recherche.}
+\end{figure}
+
+\subsection{Une interface qui ne g\`ele pas}
+
+Une recherche en profondeur~8 peut durer plusieurs secondes. Si elle tournait dans le
+fil d'ex\'ecution de l'interface, la fen\^etre serait fig\'ee. Nous utilisons donc un
+\code{SwingWorker} : le calcul se fait en arri\`ere-plan et le r\'esultat est appliqu\'e
+dans \code{done()}, sur le fil de l'interface.
+
+\begin{lstlisting}[caption={Calcul du coup de la machine en arri\`ere-plan.}]
+new SwingWorker<Integer, Void>() {
+    protected Integer doInBackground() {
+        return Integer.valueOf(session.calculerCoupMachine());   // calcul long
+    }
+    protected void done() {
+        if (gen != generation) return;       // la partie a change : on ignore
+        int col = get().intValue();
+        lblRecherche.setText(texteRecherche());
+        appliquerCoup(col);
+    }
+}.execute();
+\end{lstlisting}
+
+\begin{pourquoi}[Le compteur \code{generation}]
+Si l'utilisateur lance une \emph{nouvelle partie} ou \emph{charge} une partie pendant
+que la machine r\'efl\'echit, le r\'esultat du calcul ne correspond plus \`a la partie
+affich\'ee. Chaque nouvelle partie incr\'emente \code{generation} ; un calcul termin\'e
+dont le num\'ero ne correspond plus est simplement ignor\'e. Un second drapeau,
+\code{occupe}, bloque les clics pendant un calcul ou une animation.
+\end{pourquoi}
+
+% =====================================================================
+\chapter{Utilisation et validation}
+% =====================================================================
+
+\section{Compilation et ex\'ecution}
+
+Depuis le dossier \code{puissance4/} (n\'ecessite un JDK~8 ou plus) :
+
+\begin{lstlisting}[style=plain,caption={Compilation et lancement.}]
+javac -d out adv/*.java
+java -cp out adv.Connect4GUI        # interface graphique
+java -cp out adv.Connect4           # version console (colonnes 1 a 7)
+\end{lstlisting}
+
+\begin{itemize}
+  \item \code{javac -d out adv/*.java} compile les 10 fichiers et place les
+        \code{.class} dans le dossier \code{out} ;
+  \item \code{java -cp out adv.Connect4GUI} lance l'interface (le \code{-cp out}
+        indique o\`u trouver les classes) ;
+  \item la version console affiche la grille avec \code{H} (humain), \code{P}
+        (programme) et \code{0} (case vide), puis lit un num\'ero de colonne.
+\end{itemize}
+
+\section{Sc\'enarios de test}
+
+Le tableau suivant liste des tests manuels, reli\'es aux exigences du sujet.
+
+\begin{table}[h]
+\centering
+\small
+\renewcommand{\arraystretch}{1.25}
+\begin{tabularx}{\linewidth}{@{}c >{\raggedright\arraybackslash}p{5.2cm} X@{}}
+\toprule
+\textbf{N$^\circ$} & \textbf{Action} & \textbf{R\'esultat attendu}\\
+\midrule
+1 & Cliquer 7 fois dans la m\^eme colonne & au 7\textsuperscript{e} clic : message \og colonne pleine \fg{}, le tour ne change pas\\
+2 & Saisir \texttt{9}, \texttt{abc} ou une ligne vide (console) & message \og Colonne invalide \fg{}, nouvelle saisie\\
+3 & Aligner 4 pions horizontalement, verticalement, puis en diagonale (les deux sens) & victoire d\'etect\'ee, alignement mis en \'evidence\\
+4 & Remplir la grille sans alignement & message \og Match nul \fg{}\\
+5 & R\'egler 2 aides, en demander 3 & les deux premi\`eres affichent un conseil, la 3\textsuperscript{e} est refus\'ee\\
+6 & Mode \og deux joueurs \fg{}, jouer quelques coups & alternance rouge / jaune, rouge commence\\
+7 & Cliquer pendant que la machine r\'efl\'echit & message \og C'est \`a la machine de jouer \fg{}\\
+8 & Sauvegarder, quitter, relancer, charger & grille, tour, aides et r\'eglages identiques\\
+9 & Modifier \`a la main un fichier \code{.p4} (par exemple \code{nbCoups}) & chargement refus\'e avec un message clair\\
+10 & Lancer une nouvelle partie pendant un calcul & le r\'esultat du calcul pr\'ec\'edent est ignor\'e\\
+\bottomrule
+\end{tabularx}
+\caption{Sc\'enarios de test.}
+\end{table}
+
+\section{Comparer Minimax et alpha-b\^eta}
+\label{sec:mesure}
+
+Le compteur \code{nodesVisited} est affich\'e dans l'interface (\og Derni\`ere
+recherche : $N$ n\oe uds \fg{}). Il permet de v\'erifier exp\'erimentalement le gain de
+l'\'elagage.
+
+\textbf{Protocole (avec l'interface uniquement).} Pour chaque profondeur, on proc\`ede
+ainsi :
+\begin{enumerate}
+  \item choisir le niveau de \emph{Complexit\'e} (profondeur 2, 4, 6 ou 8)~;
+  \item choisir la \emph{Strat\'egie de l'aide} : Minimax, puis Alpha-b\^eta~;
+  \item cliquer sur \og Nouvelle partie \fg{} (grille vide, \og Je commence \fg{})~;
+  \item cliquer sur \og Demander de l'aide \fg{} au tout premier tour~;
+  \item relever la colonne conseill\'ee et le nombre de n\oe uds affich\'e dans le panneau
+        de droite (\og Derni\`ere recherche : $N$ n\oe uds \fg{}).
+\end{enumerate}
+Le temps de calcul s'observe \`a l'\oe il : quelques millisecondes en alpha-b\^eta, plusieurs secondes en
+Minimax \`a la profondeur~8. Les valeurs du tableau~\ref{tab:mesures} ont \'et\'e obtenues
+avec la m\^eme recherche (\code{getNodesVisited()}) sur la grille vide.
+
+\begin{table}[h]
+\centering
+\small\renewcommand{\arraystretch}{1.3}\setlength{\tabcolsep}{5pt}
+\begin{tabular}{@{}rrrrrrr@{}}
+\toprule
+$d$ & \textbf{Minimax} & \textbf{Alpha-b\^eta} & \textbf{Gain} & \textbf{Temps Mm} & \textbf{Temps $\alpha\beta$} & \textbf{Col.}\\
+\midrule
+2 & 57 & 21 & $\times 2{,}7$ & $<1$ ms & $<1$ ms & 4\\
+4 & 2\,801 & 175 & $\times 16$ & 16 ms & $<1$ ms & 4\\
+6 & 137\,257 & 1\,285 & $\times 107$ & 111 ms & $<1$ ms & 4\\
+8 & 6\,634\,027 & 9\,793 & $\times 677$ & 2\,527 ms & 3 ms & 4\\
+\bottomrule
+\end{tabular}
+\caption{Mesures sur la grille vide (n\oe uds visit\'es ; Mm = Minimax, $\alpha\beta$ = alpha-b\^eta). Les temps d\'ependent de la machine~; les nombres de n\oe uds sont, eux, d\'eterministes.}
+\label{tab:mesures}
+\end{table}
+
+\subsection*{Analyse des r\'esultats}
+
+\begin{enumerate}
+  \item \textbf{M\^eme d\'ecision.} Aux quatre profondeurs, Minimax et alpha-b\^eta
+        conseillent la m\^eme colonne (la colonne~4, au centre) et renvoient la m\^eme valeur
+        ($0$ jusqu'\`a la profondeur~6, $-2$ en profondeur~8). Cela confirme exp\'erimentalement
+        que l'\'elagage ne change pas le r\'esultat.
+  \item \textbf{Minimax suit la th\'eorie.} Pour $d=2,4,6$ le nombre de n\oe uds est
+        exactement $\frac{7^{d+1}-1}{6}$ (57, 2\,801, 137\,257) : aucune branche n'est
+        termin\'ee avant la profondeur maximale. En profondeur~8, on mesure $6{,}63$ millions
+        au lieu de $6{,}73$ millions, car quelques lignes de jeu s'arr\^etent sur une
+        victoire avant d'atteindre la profondeur~8.
+  \item \textbf{Le gain explose avec la profondeur.} Le facteur passe de $\times 2{,}7$
+        \`a $\times 677$. En profondeur~8, alpha-b\^eta visite environ $9{,}8$ mille n\oe uds
+        au lieu de $6{,}6$ millions, soit $0{,}15\,\%$ du travail de Minimax.
+  \item \textbf{Cons\'equence pratique.} La profondeur~8 prend environ 2,5 secondes en
+        Minimax contre quelques millisecondes en alpha-b\^eta. C'est pourquoi la
+        strat\'egie par d\'efaut de l'application est alpha-b\^eta.
+  \item \textbf{Effet de l'ordre des coups.} Alpha-b\^eta fait mieux que la borne th\'eorique
+        $b^{d/2}$ car les colonnes sont explor\'ees du centre vers les bords (\S\ref{sec:ordre}) :
+        les bons coups sont test\'es en premier, ce qui d\'eclenche beaucoup de coupures.
+\end{enumerate}
+
+\begin{attention}[Limite de cette mesure]
+Ces chiffres concernent la \emph{grille vide}, o\`u l'arbre est le plus large. En milieu
+de partie, les positions gagnantes arrivent plus t\^ot et les nombres de n\oe uds
+sont plus faibles (par exemple $7$ n\oe uds pour la derni\`ere recherche visible sur la
+capture, \`a une position presque termin\'ee). L'ordre de grandeur du gain reste le m\^eme.
+\end{attention}
+
+% =====================================================================
+\chapter{Bilan et perspectives}
+% =====================================================================
+
+\section{Ce qui a \'et\'e r\'ealis\'e}
+
+\begin{itemize}
+  \item Un moteur de jeu complet respectant la hi\'erarchie du cours (\code{Move},
+        \code{Position}, \code{GameSearch}).
+  \item \code{alphaBetaHelper} remplac\'ee par \code{max\_Value} et \code{min\_Value},
+        avec une seule impl\'ementation pour Minimax et alpha-b\^eta.
+  \item Deux modes de jeu, quatre niveaux, deux strat\'egies r\'eglables
+        ind\'ependamment pour la machine et pour l'aide.
+  \item Un syst\`eme d'aide limit\'e, des erreurs g\'er\'ees par une exception d\'edi\'ee, une
+        sauvegarde robuste avec contr\^ole de coh\'erence.
+  \item Une interface r\'eactive (calcul en arri\`ere-plan) et une version console.
+\end{itemize}
+
+\section{Limites connues}
+
+\begin{itemize}
+  \item \textbf{\'Evaluation simple.} L'heuristique ne d\'etecte pas les menaces
+        \og forc\'ees \fg{} (deux alignements ouverts simultan\'es) ni la parit\'e des
+        lignes. Elle reste efficace pour les niveaux propos\'es.
+  \item \textbf{Co\^ut des tests de victoire.} \code{reachedMaxDepth} v\'erifie la
+        victoire des deux joueurs en parcourant 69 fen\^etres \`a chaque n\oe ud, ce qui
+        ralentit la profondeur~8.
+  \item \textbf{Nommage historique.} Les constantes \code{HUMAN} et \code{PROGRAM}
+        sont conserv\'ees pour rester fid\`eles au cours, m\^eme quand le joueur~2 est un
+        humain. Les noms affich\'es \`a l'utilisateur, eux, sont corrects.
+  \item \textbf{Une seule heuristique.} L'aide et la machine partagent la m\^eme
+        fonction d'\'evaluation et la m\^eme profondeur.
+\end{itemize}
+
+\section{Pistes d'am\'elioration}
+
+\begin{enumerate}
+  \item \textbf{Test de victoire incr\'emental} : ne v\'erifier que les 4 directions
+        autour du dernier pion pos\'e (d\'ej\`a m\'emoris\'e dans \code{lastColumn} /
+        \code{lastRow}).
+  \item \textbf{Jouer puis d\'efaire} le coup sur une seule grille au lieu de la copier.
+  \item \textbf{Table de transposition} : m\'emoriser les positions d\'ej\`a \'evalu\'ees.
+  \item \textbf{Approfondissement it\'eratif} avec limite de temps, au lieu d'une
+        profondeur fixe.
+  \item \textbf{Meilleur ordre des coups} : essayer d'abord le coup gagnant ou le coup
+        qui bloque l'adversaire.
+  \item \textbf{Tests automatis\'es} (JUnit) pour les r\`egles, la sauvegarde et le
+        non-r\'egression de \code{max\_Value} / \code{min\_Value}.
+\end{enumerate}
+
+\section{Conclusion}
+
+Ce projet nous a permis de relier la th\'eorie du cours \`a une application concr\`ete. Trois
+enseignements principaux : (i)~une bonne \emph{s\'eparation des responsabilit\'es}
+(r\`egles, recherche, session, interface) rend le code simple \`a faire \'evoluer~;
+(ii)~l'\'elagage alpha-b\^eta r\'eduit fortement le travail sans changer le r\'esultat,
+\`a condition d'explorer d'abord les bons coups~; (iii)~une application interactive doit
+\emph{valider toutes ses entr\'ees}, qu'il s'agisse d'un clic, d'une saisie ou d'un
+fichier restitu\'e.
+
+
+\end{document}
